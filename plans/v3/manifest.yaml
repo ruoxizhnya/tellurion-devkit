@@ -1,11 +1,10 @@
 # V3.0 测试编排清单（manifest）
 #
-# 职责边界（2026-12-09 裁决）：
-#   - 用例判据（oracle / negative_control / steps）住**功能仓**，与代码同 SHA；
-#   - 阶段顺序、预算、阶段门、跨仓来源与哈希绑定住本文件（harness）。
-#
-# 因此本文件**不含任何业务判据**：要改 oracle 去 <repo>/test/plans/v3.yaml，
-# 改完必须同步更新下面的 sha256 —— 那是「改判据」这个动作唯一可见的地方。
+# 归属裁决（2026-12-09）：
+#   - V3 是**系统级**验收，计划集中在中枢仓 tellurion（`test/plans/v3.yaml`）；
+#     跨仓用例用 `cross_repo:` 标注，只读调用兄弟仓测试，不在对方仓写文件；
+#   - 未来的**单服务级**计划才放回各自仓，届时在 sources 里加条目；
+#   - 本文件只放 harness：顺序、预算、阶段门、来源与哈希。**不含任何业务判据**。
 
 meta:
   manifest_id: v3
@@ -16,7 +15,7 @@ meta:
 run:
   subagent: general-purpose
   # 顺序即执行顺序；G0 是基线，红了整轮停止
-  order: [G0, G3, G4, G5]
+  order: [G0, G1, G3, G4, G5]
   placeholders: [run_id, base_sha, workdir, plan_path, workspace]
   dispatch_contract: skills/v3-test-orchestrator/references/dispatch-contract.md
   stop_policy:
@@ -29,17 +28,12 @@ run:
 sources:
   - repo: tellurion
     path: test/plans/v3.yaml
-    sha256: 4876347845e6489114c30e4be358eb928223689f16c32493f7f428dfa31bd57e
-    phases: [G0, G3, G4, G5]
-    note: 该文件目前尚未提交（未跟踪）；提交后哈希不变，仍以此值为准
+    sha256: 552822da585ec0814bb8ded915b041926a6b48e6c19bf64c33907d5bbc2cbab5
+    phases: [G0, G1, G3, G4, G5]
+    note: 系统级计划中枢；该文件目前尚未提交（未跟踪），提交后哈希不变，仍以此值为准
 
-# 计划尚未迁入对应仓的阶段：报告记 not_planned，不得临时脑补判据
+# 计划尚未覆盖的阶段：报告记 not_planned，不得临时脑补判据
 not_planned:
-  - phase: G1
-    reason: 判据属于 tellurion-contracts（canonical）与 tellurion-orchestration（evidencebundle），
-            等待各自 test/plans/ 落地后再纳入 order
-  - phase: G5-01
-    reason: 同属 G5 但实现方是 orchestration（internal/monitor），随 G1 一并待迁
   - phase: G2
     reason: 用例未落；需要 temp-db 环境
   - phase: G6

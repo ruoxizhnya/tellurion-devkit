@@ -36,8 +36,8 @@ tellurion-devkit/
         └── manifest.yaml         # 编排清单（顺序/预算/阶段门/来源与 sha256）
 ```
 
-> **判据不在这里**：用例本体在 `<repo>/test/plans/v3.yaml`（当前只有
-> `tellurion:test/plans/v3.yaml`），与代码同 SHA。本仓只放 harness。
+> **判据不在这里**：系统级用例统一住中枢仓 `tellurion:test/plans/v3.yaml`（跨仓用例用
+> `cross_repo:` 标注）；未来单服务级计划才回各自仓。本仓只放 harness。
 
 ## 探针（`probes/`）
 
