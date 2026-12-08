@@ -27,7 +27,7 @@ non_goals: >
 
 ## §1.1 判据归属（不要搞反）
 
-- **系统级计划集中在中枢仓 `tellurion`**：`tellurion:test/plans/v3.yaml`。V3 验收跨 12 仓，
+- **系统级计划集中在中枢仓 `tellurion`**：`tellurion:docs/test-plans/v3.yaml`。V3 验收跨 12 仓，
   放任何一个业务仓都不完整；跨仓用例用 `cross_repo:` 标注，只读调用兄弟仓测试；
 - **单服务级计划**（未来才有）才放回各自仓，届时在 `sources[]` 里加一条；
 - 本仓只放 harness：编排清单、派工契约、执行技能、证据/报告规格、跨仓探针。

@@ -7,7 +7,7 @@
 
 **系统级判据住中枢仓，harness 住这里**：
 
-- 用例（`oracle` / `negative_control` / `steps`）在 `tellurion:test/plans/v3.yaml`；
+- 用例（`oracle` / `negative_control` / `steps`）在 `tellurion:docs/test-plans/v3.yaml`；
   V3 是系统级验收，跨 12 仓，集中在中枢仓，跨仓用例用 `cross_repo:` 标注；
 - 单服务级计划（未来才有）再放回各自仓；
 - 本仓只有：编排清单（顺序/预算/阶段门/哈希）、派工契约、执行技能、证据与报告规格、跨仓探针。

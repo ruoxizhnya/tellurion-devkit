@@ -21,7 +21,7 @@
 **禁止**
 
 - 在业务仓里新建 `skills/`、`plans/` 的副本 —— 一处定义，多处引用；
-- **在本仓存放业务判据**：系统级用例统一住中枢仓 `tellurion:test/plans/v3.yaml`，
+- **在本仓存放业务判据**：系统级用例统一住中枢仓 `tellurion:docs/test-plans/v3.yaml`，
   跨仓用例用 `cross_repo:` 标注；未来的单服务级计划才回各自仓；
   本仓只放 harness（顺序、预算、阶段门、契约、证据规格）与跨仓探针；
 - 往业务仓塞诊断用例（探针住本仓 `probes/`，目标仓只读）；
@@ -79,4 +79,4 @@
 | `skills/v3-test-plan-runner` | 单阶段执行，出三态结论与证据 | 骨架完成，未实跑 |
 | `plans/v3/manifest.yaml` | 顺序 / 预算 / 阶段门 / 来源 sha256 / not_planned | 已落 |
 | `probes/` | V3A-03 / V3A-10 / V3A-14（表达层）三条缺口探针 | 已跑，F→P 成立 |
-| `tellurion:test/plans/v3.yaml` | 系统级计划中枢（14 条用例：G0/G1/G3/G4/G5） | 已落（未提交） |
+| `tellurion:docs/test-plans/v3.yaml` | 系统级计划中枢（14 条用例：G0/G1/G3/G4/G5） | 已落（未提交） |

@@ -27,7 +27,7 @@ run:
 # 每份计划文件的身份。执行前必须逐个核对 sha256（不符 → inconclusive，不许先改计划再跑）。
 sources:
   - repo: tellurion
-    path: test/plans/v3.yaml
+    path: docs/test-plans/v3.yaml
     sha256: 552822da585ec0814bb8ded915b041926a6b48e6c19bf64c33907d5bbc2cbab5
     phases: [G0, G1, G3, G4, G5]
     note: 系统级计划中枢；该文件目前尚未提交（未跟踪），提交后哈希不变，仍以此值为准
