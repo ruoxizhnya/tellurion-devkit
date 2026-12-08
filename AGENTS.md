@@ -21,10 +21,21 @@
 **禁止**
 
 - 在业务仓里新建 `skills/`、`plans/` 的副本 —— 一处定义，多处引用；
+- 往业务仓塞诊断用例（探针住本仓 `probes/`，目标仓只读）；
+- `probes/` 里 import 被测仓的业务包（core 的 module path 是单段 `tellurion`，require 不了）；
+  形状判据用 go/parser，行为判据只依赖 `tellurion-contracts` 这类纯形状包；
 - 把执行产物（日志、JUnit、覆盖率、临时库 DSN）提交进本仓；
 - 复制业务仓代码作为「示例实现」；引用一律写 `repo:path:line`；
 - 修改 `tellurion-docs` 的设计正文来让计划自洽 —— 计划迁就设计，不是反过来；
 - 自动推送远端。本仓默认只本地提交（是否 push 由人决定）。
+
+## 2.1 探针口径
+
+- 目标仓由 `V3_TARGET_REPO` 指定，缺省 `../../tellurion`（相对 `probes/`）；
+- 目标仓不存在 → `t.Skip`，在 runner 三态里记 `inconclusive`，**不得当通过**；
+- 每条探针的失败信息必须写明 V3A 缺口编号与「需要改什么」，否则它只是一条会红的噪声；
+- 探针的尖锐度用「对 HEAD 快照跑一遍应为红」自证（`git archive <sha> -o ...` 到 `%TEMP%`，
+  **不要在共享工作树里改坏**）。
 
 ## 3. 提交纪律
 
@@ -56,3 +67,4 @@
 |---|---|---|
 | `skills/v3-test-plan-runner` | 执行 V3 测试计划，出三态结论与证据 | 骨架完成，未实跑 |
 | `plans/v3/test-plan.yaml` | G0/G1/G3/G5 首轮计划 | 草稿 |
+| `probes/` | V3A-03 / V3A-10 / V3A-14（表达层）三条缺口探针 | 已跑，F→P 成立 |

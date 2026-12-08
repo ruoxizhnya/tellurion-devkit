@@ -16,6 +16,8 @@
 ```text
 tellurion-devkit/
 ├── AGENTS.md                     # 本仓边界与纪律（agent 先读这个）
+├── go.mod                        # 只依赖 tellurion-contracts（纯形状包）
+├── probes/                       # 可执行的缺口探针（ci=diagnostic）
 ├── skills/
 │   └── v3-test-plan-runner/      # V3 测试计划的执行技能
 │       ├── SKILL.md              # 判据、循环、禁区、失败分类
@@ -30,6 +32,18 @@ tellurion-devkit/
     └── v3/
         └── test-plan.yaml        # 机器可读计划（字段定义见 plan-schema.md）
 ```
+
+## 探针（`probes/`）
+
+```bash
+go test ./probes/ -v                                   # 默认目标：../../tellurion
+V3_TARGET_REPO=/path/to/tellurion go test ./probes/ -v  # 指定目标仓
+```
+
+- 不 import 被测仓（core 的 module path 是单段 `tellurion`，无法被 require）；
+  形状判据走 go/parser 静态断言，只有 `tellurion-contracts` 这类可 require 的纯形状包才真跑。
+- 目标仓不存在 → `Skip`（在 runner 的三态里记 `inconclusive`，**不算 pass**）。
+- 断言的判据都指回 V3A 编号，失败信息里直接写「需要改什么」。
 
 ## 怎么用
 
@@ -55,7 +69,7 @@ tellurion-devkit/
 |---|---|
 | 技能骨架 + 6 份 references | 已落 |
 | `plans/v3/test-plan.yaml`（G0/G1/G3/G5 首轮） | 已落 |
-| 首轮 3 条缺口探针（V3A-03 / V3A-10 / V3A-14 表达层） | 已跑：HEAD `f586d9f` 上 2 红 1 绿；工作树修复后 3 绿（F→P 成立） |
+| `probes/` 三条缺口探针（V3A-03 / V3A-10 / V3A-14 表达层） | 已跑：HEAD `f586d9f` 快照上 2 红 1 绿；当前工作树 3 绿（F→P 成立） |
 | 首轮执行（hermetic 腿，G0/G1/G3/G5 全量） | 未开始 |
 | `temp-db` / `isolated-stack` 腿 | 未开始 |
 | 度量与历史缺陷回放集 | 未开始 |
