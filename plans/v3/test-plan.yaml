@@ -1,0 +1,240 @@
+# V3.0 首轮测试计划（机器可读）
+#
+# 来源：tellurion-docs:docs/design/v3-0-test-plan.md（第一部分 §3 用例清单）
+# 字段定义与校验规则：skills/v3-test-plan-runner/references/plan-schema.md
+#
+# 本轮范围：G0 / G1 / G3 / G4 / G5 的 P0 用例。
+# 环境：hermetic 为主；G3-02 需 temp-db；G10 不在本轮。
+# 默认权限：allow_code_change=false（只读诊断）。
+
+meta:
+  plan_id: v3
+  version: 0.1.0
+  last_verified: 2026-12-09
+  owner: core
+  phases_in_scope: [G0, G1, G3, G4, G5]
+  baseline_docs:
+    - tellurion-docs:docs/design/v3-0-target-design-whitepaper.md
+    - tellurion-docs:docs/design/v3-0-test-plan.md
+    - tellurion-docs:docs/reviews/2026-12-08/v3-implementation-vs-design-audit.md
+
+cases:
+  # ---------------- G0 门禁基线 ----------------
+  - id: TP-G0-01
+    goal: 干净 checkout 通过本地自查（gofmt / vet / build）
+    layer: nonfunctional
+    env: hermetic
+    preconditions: [干净 worktree, base_sha 可解析]
+    steps:
+      - sh tools/check.sh --clean
+    oracle: 退出码 0，且输出中无 gofmt 待格式化文件、无 vet 告警
+    oracle_strength: exact
+    negative_control: 插入一行未格式化代码 → 本条红
+    evidence: [exit_code, stdout, fingerprint]
+    forbidden_changes: [Makefile, tools/check.sh, .github/workflows/ci.yml]
+    ci: gate
+    owner_gate: {required: false, scope: none}
+
+  - id: TP-G0-02
+    goal: 全量测试与覆盖率地板同时成立
+    layer: nonfunctional
+    env: hermetic
+    preconditions: [干净 worktree, 覆盖率阈值与 CI 同源]
+    steps:
+      - make test
+    oracle: 退出码 0，总量 ≥ 67%，pkg/backtest ≥ 77%
+    oracle_strength: exact
+    negative_control: 删除 pkg/backtest 大块测试 → 覆盖率门红
+    evidence: [exit_code, coverage 摘要, fingerprint]
+    forbidden_changes: [Makefile, .github/workflows/ci.yml, internal/repoguard/coverage_floor_test.go]
+    ci: gate
+    owner_gate: {required: false, scope: none}
+
+  - id: TP-G0-04
+    goal: 依赖只用已发布 tag，且 tag 是目标仓 main 的祖先
+    layer: nonfunctional
+    env: hermetic
+    preconditions: [go.sum 完整, 目标仓可解析]
+    steps:
+      - make contracts-pin-check
+    oracle: 退出码 0；输出末行为自证通过；无 replace 指向仓外
+    oracle_strength: exact
+    negative_control: 把 pin 改成旁支 tag 或加 replace → 本条红
+    evidence: [exit_code, stdout]
+    forbidden_changes: [go.mod, go.sum]
+    ci: gate
+    owner_gate: {required: false, scope: none}
+
+  - id: TP-G0-05
+    goal: 契约一致性双侧通过（不许 skip 冒充通过）
+    layer: contract
+    env: hermetic
+    preconditions: [core 与 agent 两仓均已 checkout]
+    steps:
+      - make contracts-conformance
+    oracle: 双侧均 PASS；任何 `[skip]` 出现即判未通过
+    oracle_strength: exact
+    negative_control: 任一侧改佣金/滑点默认值 → 本条红
+    evidence: [exit_code, stdout]
+    forbidden_changes: [contracts/field_dictionary.yaml]
+    ci: gate
+    owner_gate: {required: false, scope: none}
+
+  - id: TP-G0-06
+    goal: 三层设计追溯闭合
+    layer: contract
+    env: hermetic
+    preconditions: [tellurion-docs 已 checkout]
+    steps:
+      - python ../tellurion-docs/tools/check_design_trace.py
+    oracle: 末行为 PASS；四个计数（V 点 / I 点 / E 判据 / 矩阵行）均输出
+    oracle_strength: exact
+    negative_control: 断一条引用 → 本条红
+    evidence: [exit_code, stdout]
+    forbidden_changes: [../tellurion-docs/tools/check_design_trace.py]
+    ci: gate
+    owner_gate: {required: false, scope: none}
+
+  # ---------------- G1 契约与身份 ----------------
+  - id: TP-G1-02
+    goal: canonical 编码归一后同语义对象 hash 逐字节一致
+    layer: contract
+    env: hermetic
+    preconditions: [contracts 仓已 checkout 到本仓 pin 的 tag]
+    steps:
+      - cd ../tellurion-contracts && go test ./canonical/... -count=1
+    oracle: 退出码 0；同语义不同写法的向量 hash 相同
+    oracle_strength: exact
+    negative_control: 改任一归一规则（字段序 / 小数位 / UTC 秒）→ 本条红
+    evidence: [exit_code, junit]
+    forbidden_changes: [../tellurion-contracts/canonical/, ../tellurion-contracts/conformance/cases.json]
+    ci: gate
+    owner_gate: {required: false, scope: none}
+
+  - id: TP-G1-04
+    goal: 三态不互借（unavailable 不得渲染成 absent 或 present）
+    layer: unit
+    env: hermetic
+    preconditions: [无]
+    steps:
+      - cd ../tellurion-orchestration && go test ./internal/evidencebundle/... -count=1
+    oracle: 退出码 0；把读失败折成「不存在」时有用例红
+    oracle_strength: invariant
+    negative_control: 让 unavailable 回落成 absent → 本条红
+    evidence: [exit_code, junit]
+    forbidden_changes: [../tellurion-orchestration/internal/evidencebundle/bundle.go]
+    ci: gate
+    owner_gate: {required: false, scope: none}
+
+  # ---------------- G3 策略与组合 ----------------
+  - id: TP-G3-01
+    goal: definition_hash 可复算且任一组成变化即换 hash
+    layer: unit
+    env: hermetic
+    preconditions: [strategy 仓已 checkout]
+    steps:
+      - cd ../tellurion-strategy && go test ./internal/definition/... -count=1
+    oracle: 退出码 0；同输入 hash 稳定，换股票池/标签/成本后 hash 改变
+    oracle_strength: exact
+    negative_control: 改字段但不换 hash → 本条红
+    evidence: [exit_code, junit]
+    forbidden_changes: [../tellurion-strategy/internal/definition/]
+    ci: gate
+    owner_gate: {required: false, scope: none}
+
+  - id: TP-G3-02
+    goal: 订单可回溯到 V3 策略定义身份（V3A-03 缺口探针）
+    layer: integration-db
+    env: hermetic
+    preconditions:
+      - 复用 pkg/persistence 的类型反射，不连库
+      - quant.run_provenance 迁移文本含 definition_hash / definition_binding
+    steps:
+      - go test -tags=diagnostic ./e2e/v3diag/ -run TestGapProbe_RunProvenanceCarriesDefinitionIdentity -v
+    oracle: RunProvenanceRecord 同时具备 definition_hash 与二值 definition_binding；
+            binding 词表为 {bound, unbound}；storage 侧类型是 persistence 的别名
+    oracle_strength: invariant
+    negative_control: 删掉 definition_hash 字段或把 binding 改成布尔 → 本条红
+    evidence: [junit, 字段清单输出]
+    forbidden_changes: [pkg/persistence/types.go, pkg/storage/run_provenance.go]
+    ci: diagnostic
+    owner_gate: {required: true, scope: "审「这列是否真由生产 run 写入」，而非只在结构体里有字段"}
+
+  - id: TP-G3-05
+    goal: 生产导入者判定不把 _test.go 计入（V3A-10 缺口探针）
+    layer: unit
+    env: hermetic
+    preconditions: [工作树含 pkg/portfolio/{policy,rebalance}]
+    steps:
+      - go test -tags=diagnostic ./e2e/v3diag/ -run TestGapProbe_ProductionImportersExcludeTestPackages -v
+    oracle: 独立扫描（go/ast，跳过 _test.go）显示 policy 与 rebalance 各有 ≥1 个生产导入者；
+            两者的「仅测试导入者」计数 > 0（证明旧口径确实会误判为已接线）
+    oracle_strength: invariant
+    negative_control: 把测试包 import 重新算成消费者 → 本条红
+    evidence: [junit, 导入者清单输出]
+    forbidden_changes: [internal/repoguard/package_wiring_test.go]
+    ci: diagnostic
+    owner_gate: {required: true, scope: "审「生产导入点是否真被装配层注入」"}
+
+  # ---------------- G4 晋级与证据 ----------------
+  - id: TP-G4-05
+    goal: 负结论可作为合法结果被表达与归档（V3A-14 缺口探针，仅表达层）
+    layer: contract
+    env: hermetic
+    preconditions: [无]
+    steps:
+      - go test -tags=diagnostic ./e2e/v3diag/ -run TestGapProbe_NegativeConclusionIsRepresentable -v
+    oracle: domain.WalkForwardReport 以 overall_pass=false 序列化时该键**存在**（不是 omitempty 丢掉），
+            且 undefined_metrics 的 reason 非空；负结论不产生 error
+    oracle_strength: invariant
+    negative_control: 给 overall_pass 加 omitempty → 本条红
+    evidence: [junit, 序列化片段]
+    forbidden_changes: [pkg/backtest/walkforward/]
+    ci: diagnostic
+    owner_gate: {required: true, scope: "流水线层在 orchestration（跨仓），本条只覆盖表达层，其余记 inconclusive"}
+
+  # ---------------- G5 双跑 / 监控 / 退役 ----------------
+  - id: TP-G5-01
+    goal: 五维成对且任一维 unavailable 时覆盖率不得为 complete
+    layer: integration-db
+    env: hermetic
+    preconditions: [无]
+    steps:
+      - cd ../tellurion-orchestration && go test ./internal/monitor/... -count=1
+    oracle: 退出码 0；缺一维仍写 complete 时有用例红
+    oracle_strength: invariant
+    negative_control: 缺一维仍写 complete → 本条红
+    evidence: [exit_code, junit]
+    forbidden_changes: [../tellurion-orchestration/internal/monitor/]
+    ci: gate
+    owner_gate: {required: false, scope: none}
+
+  - id: TP-G5-03
+    goal: 负结论不折 0（缺实际/缺预期各子例不产生 0 值冒充结论）
+    layer: unit
+    env: hermetic
+    preconditions: [无]
+    steps:
+      - go test ./e2e/v3m3/ -run TestActualVsExpectedNegativeConclusionDoesNotFoldToZero -count=1 -v
+    oracle: 退出码 0；缺值被填 0 时有用例红
+    oracle_strength: invariant
+    negative_control: 缺值填 0 → 本条红
+    evidence: [junit]
+    forbidden_changes: [e2e/v3m3/revalidation_e2e_test.go]
+    ci: gate
+    owner_gate: {required: false, scope: none}
+
+  - id: TP-G5-02
+    goal: 八类再验证源三态齐全（读不到的类记 unavailable 而非 not_fired）
+    layer: e2e-inprocess
+    env: hermetic
+    preconditions: [无]
+    steps:
+      - go test ./e2e/v3m3/ -run TestRevalidationAllSourcesMissingAreEightUnavailable -count=1 -v
+    oracle: 退出码 0；八类各带 reason；读失败未被记成未触发
+    oracle_strength: invariant
+    negative_control: 读失败记为 not_fired → 本条红
+    evidence: [junit]
+    forbidden_changes: [e2e/v3m3/revalidation_e2e_test.go]
+    ci: gate
+    owner_gate: {required: false, scope: none}

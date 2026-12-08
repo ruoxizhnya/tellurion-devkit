@@ -1,0 +1,58 @@
+# AGENTS — tellurion-devkit
+
+> 本文件是本仓唯一入口。判据：一个 session 只 checkout 本仓，就知道「这里放什么、怎么改、禁止什么」。
+
+## 1. 这是什么仓
+
+**开发侧 AI 资产仓**：agent 技能（`skills/`）与机器可读计划（`plans/`）。
+
+- 不是运行时服务，不参与任何业务仓的 `go build`，不持有业务数据；
+- 不复制业务仓的实现、契约、测试；需要时**读**，不**抄**；
+- 技能里的每条判据都必须能指回 `tellurion-docs` 的设计条文或某仓的护栏文件。
+
+## 2. 边界
+
+**允许**
+
+- 新增 / 修改技能与 references；
+- 新增 / 修改计划文件（`plans/<line>/<name>.yaml`）；
+- 记录「技能被试用后的反馈」，但只写进技能自身或计划注释，不建 run 产物目录（见 §4）。
+
+**禁止**
+
+- 在业务仓里新建 `skills/`、`plans/` 的副本 —— 一处定义，多处引用；
+- 把执行产物（日志、JUnit、覆盖率、临时库 DSN）提交进本仓；
+- 复制业务仓代码作为「示例实现」；引用一律写 `repo:path:line`；
+- 修改 `tellurion-docs` 的设计正文来让计划自洽 —— 计划迁就设计，不是反过来；
+- 自动推送远端。本仓默认只本地提交（是否 push 由人决定）。
+
+## 3. 提交纪律
+
+沿用各业务仓同一套（见 `tellurion:AGENTS.md` §8）：
+
+- 一个改动一个 commit；message 用 `<type>(<scope>): <subject>`；
+- 只 `git add <path>…` 或 `git commit -o -- <paths>`，**禁止 `git add -A/.`**；
+- 提交前跑：`git status --short` 与 `git diff --cached --name-only` 逐行确认。
+
+## 4. 执行产物放哪
+
+技能执行时**不往本仓写**。一次执行的工作目录是隔离环境：
+
+- 代码改动：`git worktree add ../wt-<label> <base-sha>`（业务仓内，用完即删）；
+- 证据：`%TEMP%/v3runs/<run_id>/`（本机临时目录），报告摘要随人审单提交到对应业务仓或
+  `tellurion-docs:docs/reviews/`，不落在本仓。
+
+因此 `.gitignore` 里对 `runs/`、`*.patch`、`*.log` 的忽略只是**兜底**，不是允许写。
+
+## 5. 技能怎么被加载
+
+1. session 读 `skills/<name>/SKILL.md`（一屏可读，含拒绝条件）；
+2. 只在 SKILL.md 明确要求时展开 `references/*.md`，不要一次全读；
+3. 技能的 `§2 输入契约` 缺项时**停并提问**，不得自行假设 DSN、预算或权限。
+
+## 6. 当前内容
+
+| 资产 | 用途 | 状态 |
+|---|---|---|
+| `skills/v3-test-plan-runner` | 执行 V3 测试计划，出三态结论与证据 | 骨架完成，未实跑 |
+| `plans/v3/test-plan.yaml` | G0/G1/G3/G5 首轮计划 | 草稿 |

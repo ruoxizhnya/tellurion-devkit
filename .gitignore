@@ -1,0 +1,15 @@
+# 执行产物不落仓（见 AGENTS.md §4）
+runs/
+*.patch
+*.diff
+*.log
+junit*.xml
+coverage.out
+coverage.html
+
+# 本机杂项
+.DS_Store
+Thumbs.db
+.venv/
+__pycache__/
+node_modules/
