@@ -28,9 +28,9 @@ run:
 sources:
   - repo: tellurion
     path: docs/test-plans/v3.yaml
-    sha256: 552822da585ec0814bb8ded915b041926a6b48e6c19bf64c33907d5bbc2cbab5
+    sha256: 10bfe72fe9f1717e65996b42c24badb337fbaf31f6999259bbf219ce7ad34c28
     phases: [G0, G1, G3, G4, G5]
-    note: 系统级计划中枢；该文件目前尚未提交（未跟踪），提交后哈希不变，仍以此值为准
+    note: 系统级计划中枢；2026-12-09 TP-G0-02 口径改 temp-db 后重新绑定（commit 353f338）
 
 # 计划尚未覆盖的阶段：报告记 not_planned，不得临时脑补判据
 not_planned:
