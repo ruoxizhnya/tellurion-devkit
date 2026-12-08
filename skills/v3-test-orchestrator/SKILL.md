@@ -20,31 +20,39 @@ non_goals: >
 收到「按照这个计划执行测试」后，按顺序读三份文件，**不要先问问题**：
 
 1. 本文件；
-2. `plans/v3/test-plan.yaml` 的 `meta` 与 `execution`；
-3. `plans/v3/dispatch/_common.md`。
+2. `plans/v3/manifest.yaml`（`run` 段：顺序、预算、阶段门、来源与 sha256）；
+3. `skills/v3-test-orchestrator/references/dispatch-contract.md`。
 
 只有 §3 的 preflight 失败，才停下来向人报告「为什么不能开始」。
+
+## §1.1 判据归属（不要搞反）
+
+- **用例判据住功能仓**：`<repo>/test/plans/v3.yaml`，与代码同 SHA、同 commit 演进；
+- **本仓只放 harness**：编排清单、派工契约、执行技能、证据/报告规格、探针。
+
+因此：要改 oracle 去功能仓改，并在同一提交里更新 `manifest.yaml` 的 `sha256`；
+编排者**永远不**在本仓持有业务判据的副本。
 
 ## §2 输入与缺省值
 
 | 输入 | 缺省 | 说明 |
 |---|---|---|
-| 目标仓 | `../tellurion`（相对本仓） | 可被 `V3_TARGET_REPO` 覆盖 |
-| 计划 | `plans/v3/test-plan.yaml` | 唯一计划来源 |
-| base_sha | `git -C <目标仓> rev-parse HEAD` | 所有阶段同一个基线 |
+| 编排清单 | `plans/v3/manifest.yaml` | 唯一编排来源（`run.order` + `sources[]`） |
+| 目标仓根 | `{{workspace}}`（默认本仓上一级） | 各仓按 `sources[].repo` 拼路径 |
+| base_sha | 源仓 `sources[0].repo` 的 `rev-parse HEAD` | 所有阶段同一基线 |
 | run_id | `YYYYMMDDTHHMMSSZ-v3-<short_sha>` | 证据目录名 |
-| 预算 | 取 `execution.phases[].budget` | 超预算 → `inconclusive` 并继续下一阶段 |
+| 预算 | `manifest.run` + 各仓 plan 的 `phases[].budget` | 超预算 → `inconclusive` 并继续 |
 
 ## §3 全局 preflight（任一失败 → 停止并报告）
 
 ```text
-[ ] 目标仓存在，base_sha 可解析
-[ ] go / gofmt / make / python 可用
-[ ] execution.order 里每个阶段都有 dispatch/<phase>.md
-[ ] execution.phases[].cases 全部存在于 cases[]，且 id 无重复
+[ ] 每个 sources[].repo 存在，且 <repo>/<path> 可读
+[ ] 每个 sources[].sha256 与实际文件一致（不符 → 停止：判据被改过但没更新 manifest）
+[ ] 计划里引用的用例 id 全部存在，且无重复
+[ ] run.order 里每个阶段都能在某个 sources[].phases 里找到归属
 [ ] 每条 gate 用例有 negative_control（空 → 该阶段不能开始）
-[ ] 能建 worktree（git worktree add 成功），且磁盘可写
-[ ] 证据目录 %TEMP%/v3runs/<run_id>/ 可创建
+[ ] go / gofmt / make / python 可用
+[ ] 能建 worktree，且 %TEMP%/v3runs/<run_id>/ 可写
 ```
 
 检查结果写进 `<run_id>/fingerprint.json`（字段见 `v3-test-plan-runner/references/evidence-spec.md`）。
@@ -52,21 +60,24 @@ non_goals: >
 ## §4 隔离（不可跳过）
 
 ```bash
-git -C <目标仓> worktree add <TEMP>/wt-v3test-<run_id> <base_sha>
+git -C <源仓> worktree add <TEMP>/wt-v3test-<run_id> <base_sha>
 ```
 
 - 之后**所有阶段**的 `{{workdir}}` 都是这个路径；
 - 共享工作树只读：不 add、不 commit、不 stash、不 checkout；
 - 全部结束后 `git worktree remove --force <路径>`，再确认 `git status --short` 与开始时一致；
-- 若目标仓起点就有未提交改动，**不要**把它们卷进来：worktree 用的是 `base_sha`，
+- 若源仓起点就有未提交改动，**不要**把它们卷进来：worktree 用的是 `base_sha`，
   报告里必须写一句「本次测的是 `<base_sha>`，不含工作树未提交改动」。
 
 ## §5 逐阶段循环
 
 ```text
-for phase in execution.order:
-    dispatch = 读 dispatch/<phase>.md；契约 = 读 dispatch/_common.md
-    prompt   = 契约 + dispatch，替换 {{run_id}} {{base_sha}} {{workdir}} {{plan_path}}
+for phase in manifest.run.order:
+    src      = 找到 sources[] 里 phases 含该 phase 的条目（repo / path / sha256）
+    plan     = 读 <workspace>/<src.repo>/<src.path>
+    contract = 读 references/dispatch-contract.md
+    prompt   = contract + 「本阶段：<phase>；用例：<plan.phases 中该阶段的 id 列表 + 逐条 oracle 摘录>」
+               替换 {{phase}} {{run_id}} {{base_sha}} {{workdir}} {{plan_path}} {{workspace}} {{repo}}
     result   = Agent(subagent_type=general-purpose, prompt=prompt)
     verdict  = 验收(result, phase)          # §6
     write <run_id>/phases/<phase>.json
@@ -74,7 +85,8 @@ for phase in execution.order:
     if gate == stop: break
 ```
 
-派工时把**该阶段的用例 id 列全部写进 prompt**，不要让执行者自己从计划里猜范围。
+派工时把**该阶段的用例 id 全部**写进 prompt，并把每条用例的 `oracle` 原文摘进去 ——
+不要让执行者自己从计划里挑范围，也不要让它改写判据。
 
 ## §6 验收（编排者亲自做，不能只听执行者说）
 
@@ -137,19 +149,21 @@ for phase in execution.order:
 
 1. 派工前把 `forbidden_changes` 写进 prompt；
 2. 收工后跑 `git -C <workdir> diff --stat` 与 `git status --short`，任何 `_test.go` 改动直接判 `fail`；
-3. `tests_executed == 0` 判 `fail`；
-4. 执行者若声称「改了一行让它能跑」，判 `fail` 并转人审；
-5. 阶段报告里出现「跳过 N 条但没有原因」→ `inconclusive`。
+3. 重新核对 `sources[].sha256`：执行期间判据文件被改过 → 整轮 `inconclusive` + 人审；
+4. `tests_executed == 0` 判 `fail`；
+5. 执行者若声称「改了一行让它能跑」，判 `fail` 并转人审；
+6. 阶段报告里出现「跳过 N 条但没有原因」→ `inconclusive`。
 
 ## §12 结束条件
 
 以下全部成立才算「这一轮跑完」：
 
 ```text
-[ ] execution.order 里每个阶段都有 phases/<phase>.json
+[ ] manifest.run.order 里每个阶段都有 phases/<phase>.json
 [ ] report.md 与 report.json 已写
-[ ] worktree 已删除，目标仓 git status 与开始时一致
-[ ] 未做项与人审问题已列
+[ ] sources[].sha256 与开始时一致（判据未被改）
+[ ] worktree 已删除，源仓 git status 与开始时一致
+[ ] 未做项（not_planned）与人审问题已列
 ```
 
 结束时给人一句话结论 + 报告路径；不要用「全绿」这种无法复核的表述。

@@ -1,0 +1,62 @@
+# V3.0 测试编排清单（manifest）
+#
+# 职责边界（2026-12-09 裁决）：
+#   - 用例判据（oracle / negative_control / steps）住**功能仓**，与代码同 SHA；
+#   - 阶段顺序、预算、阶段门、跨仓来源与哈希绑定住本文件（harness）。
+#
+# 因此本文件**不含任何业务判据**：要改 oracle 去 <repo>/test/plans/v3.yaml，
+# 改完必须同步更新下面的 sha256 —— 那是「改判据」这个动作唯一可见的地方。
+
+meta:
+  manifest_id: v3
+  version: 0.2.0
+  last_verified: 2026-12-09
+  entry_phrase: 按照这个计划执行测试
+
+run:
+  subagent: general-purpose
+  # 顺序即执行顺序；G0 是基线，红了整轮停止
+  order: [G0, G3, G4, G5]
+  placeholders: [run_id, base_sha, workdir, plan_path, workspace]
+  dispatch_contract: skills/v3-test-orchestrator/references/dispatch-contract.md
+  stop_policy:
+    baseline_fail_stops_run: true
+    on_gate_fail: record_and_continue
+    on_diagnostic_fail: record_as_finding
+    on_inconclusive: record_and_continue
+
+# 每份计划文件的身份。执行前必须逐个核对 sha256（不符 → inconclusive，不许先改计划再跑）。
+sources:
+  - repo: tellurion
+    path: test/plans/v3.yaml
+    sha256: 4876347845e6489114c30e4be358eb928223689f16c32493f7f428dfa31bd57e
+    phases: [G0, G3, G4, G5]
+    note: 该文件目前尚未提交（未跟踪）；提交后哈希不变，仍以此值为准
+
+# 计划尚未迁入对应仓的阶段：报告记 not_planned，不得临时脑补判据
+not_planned:
+  - phase: G1
+    reason: 判据属于 tellurion-contracts（canonical）与 tellurion-orchestration（evidencebundle），
+            等待各自 test/plans/ 落地后再纳入 order
+  - phase: G5-01
+    reason: 同属 G5 但实现方是 orchestration（internal/monitor），随 G1 一并待迁
+  - phase: G2
+    reason: 用例未落；需要 temp-db 环境
+  - phase: G6
+    reason: 用例未落
+  - phase: G7
+    reason: 用例未落；需要 temp-db
+  - phase: G8
+    reason: 用例未落；需要 temp-db
+  - phase: G9
+    reason: 用例未落；需要 temp-db（G9-01 可 hermetic）
+  - phase: G10
+    reason: 用例未落；需要 isolated-stack
+  - phase: G11
+    reason: 用例未落
+
+# 判据改动的三条机械约束（替代「跨仓托管」提供的隔离）
+constraints:
+  - separate_commit: 计划文件的改动不得与实现改动同 commit（git diff --name-only 同时含两者即打回）
+  - hash_binding: 执行期核对 sources[].sha256；不符 → inconclusive
+  - reverify_marker: 改动计划后必须重跑该阶段并更新 meta.last_verified / last_verified_sha

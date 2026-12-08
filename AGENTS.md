@@ -21,6 +21,8 @@
 **禁止**
 
 - 在业务仓里新建 `skills/`、`plans/` 的副本 —— 一处定义，多处引用；
+- **在本仓存放业务判据**：用例（oracle / negative_control / steps）必须住 `<repo>/test/plans/`，
+  与代码同 SHA；本仓只放 harness（顺序、预算、阶段门、契约、证据规格）与跨仓探针；
 - 往业务仓塞诊断用例（探针住本仓 `probes/`，目标仓只读）；
 - `probes/` 里 import 被测仓的业务包（core 的 module path 是单段 `tellurion`，require 不了）；
   形状判据用 go/parser，行为判据只依赖 `tellurion-contracts` 这类纯形状包；
@@ -58,8 +60,9 @@
 ## 5. 技能怎么被加载
 
 **顶层（一条口令跑完）**：用户说「按照这个计划执行测试」→ 读 `START-HERE.md` →
-`skills/v3-test-orchestrator/SKILL.md` → 按 `plans/v3/test-plan.yaml` 的 `execution` 逐阶段
-派 `general-purpose` subagent（prompt = `plans/v3/dispatch/_common.md` + `<phase>.md`）。
+`skills/v3-test-orchestrator/SKILL.md` → 按 `plans/v3/manifest.yaml` 的 `run.order`
+逐阶段读 `<repo>/test/plans/v3.yaml` 并派 `general-purpose` subagent
+（prompt = `skills/v3-test-orchestrator/references/dispatch-contract.md` + 该阶段用例摘录）。
 
 **单阶段**：读 `skills/v3-test-plan-runner/SKILL.md`（一屏可读，含拒绝条件），
 只在它明确要求时展开 `references/*.md`。
@@ -73,6 +76,6 @@
 | `START-HERE.md` | 一句话入口（触发词 + 三步 + 五条硬规则） | 已落 |
 | `skills/v3-test-orchestrator` | 阶段编排：派工、验收、总报告 | 已落，未实跑 |
 | `skills/v3-test-plan-runner` | 单阶段执行，出三态结论与证据 | 骨架完成，未实跑 |
-| `plans/v3/test-plan.yaml` | 用例 12 字段 + `execution` 编排段 | 草稿（G0/G1/G3/G4/G5） |
-| `plans/v3/dispatch/` | 「启动指令」：公共契约 + 5 个阶段文件 | 已落 |
+| `plans/v3/manifest.yaml` | 顺序 / 预算 / 阶段门 / 来源 sha256 / not_planned | 已落 |
 | `probes/` | V3A-03 / V3A-10 / V3A-14（表达层）三条缺口探针 | 已跑，F→P 成立 |
+| `tellurion:test/plans/v3.yaml` | 用例本体（**不在本仓**，与代码同 SHA） | 已落（未提交） |

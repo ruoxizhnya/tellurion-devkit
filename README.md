@@ -33,11 +33,11 @@ tellurion-devkit/
 │           └── env-matrix.md
 └── plans/
     └── v3/
-        ├── test-plan.yaml        # 用例 12 字段 + execution 编排段
-        └── dispatch/             # 「启动指令」：_common.md + 每阶段一份
-            ├── _common.md
-            └── G0.md G1.md G5.md G3.md G4.md
+        └── manifest.yaml         # 编排清单（顺序/预算/阶段门/来源与 sha256）
 ```
+
+> **判据不在这里**：用例本体在 `<repo>/test/plans/v3.yaml`（当前只有
+> `tellurion:test/plans/v3.yaml`），与代码同 SHA。本仓只放 harness。
 
 ## 探针（`probes/`）
 
@@ -59,15 +59,15 @@ V3_TARGET_REPO=/path/to/tellurion go test ./probes/ -v  # 指定目标仓
 按照这个计划执行测试
 ```
 
-新 session 收到这句 → 读 [START-HERE.md](START-HERE.md) → 按 `plans/v3/test-plan.yaml`
-的 `execution.order` 逐阶段派工（每阶段一份 `dispatch/<phase>.md`）→ 自己验收 → 出总报告。
+新 session 收到这句 → 读 [START-HERE.md](START-HERE.md) → 按 `plans/v3/manifest.yaml`
+的 `run.order` 逐阶段派工（用例从各仓 `test/plans/v3.yaml` 读）→ 自己验收 → 出总报告。
 人不需要在阶段之间做任何协调；只有 preflight 失败或基线阶段红时它才会停下来问。
 
 **手动控制（单阶段）**
 
 ```text
 给 session：加载 skills/v3-test-plan-runner/SKILL.md
-给输入：    plans/v3/test-plan.yaml 的一个 phase（如 G3）+ 环境声明 + 预算
+给输入：    <repo>/test/plans/v3.yaml 的一个 phase（如 G3）+ 环境声明 + 预算
 要输出：    三态结论 + 逐用例证据 + 破坏验证记录 + 未做项 + 人审问题
 ```
 
@@ -84,8 +84,9 @@ V3_TARGET_REPO=/path/to/tellurion go test ./probes/ -v  # 指定目标仓
 | 项 | 状态 |
 |---|---|
 | 技能骨架 + 6 份 references | 已落 |
-| `plans/v3/test-plan.yaml`（G0/G1/G3/G5 首轮） | 已落 |
+| `plans/v3/manifest.yaml` | 编排清单（顺序/预算/阶段门/来源 sha256） | 已落 |
 | `probes/` 三条缺口探针（V3A-03 / V3A-10 / V3A-14 表达层） | 已跑：HEAD `f586d9f` 快照上 2 红 1 绿；当前工作树 3 绿（F→P 成立） |
+| 判据迁入功能仓 | 已落 `tellurion:test/plans/v3.yaml`（未提交）；manifest 绑定 sha256 |
 | 首轮执行（hermetic 腿，G0/G1/G3/G5 全量） | 未开始 |
 | `temp-db` / `isolated-stack` 腿 | 未开始 |
 | 度量与历史缺陷回放集 | 未开始 |
