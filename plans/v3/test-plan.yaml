@@ -151,8 +151,9 @@ cases:
       - quant.run_provenance 迁移文本含 definition_hash / definition_binding
     steps:
       - go test -tags=diagnostic ./e2e/v3diag/ -run TestGapProbe_RunProvenanceCarriesDefinitionIdentity -v
-    oracle: RunProvenanceRecord 同时具备 definition_hash 与二值 definition_binding；
-            binding 词表为 {bound, unbound}；storage 侧类型是 persistence 的别名
+    oracle: RunProvenanceRecord 同时具备 definition_hash（string）与 definition_binding（string）；
+            definition_binding 不得带 omitempty（零值也必须出现在 JSON 里）；
+            storage.RunProvenanceRecord 与 persistence 侧是同一类型（别名）
     oracle_strength: invariant
     negative_control: 删掉 definition_hash 字段或把 binding 改成布尔 → 本条红
     evidence: [junit, 字段清单输出]
@@ -184,8 +185,8 @@ cases:
     preconditions: [无]
     steps:
       - go test -tags=diagnostic ./e2e/v3diag/ -run TestGapProbe_NegativeConclusionIsRepresentable -v
-    oracle: domain.WalkForwardReport 以 overall_pass=false 序列化时该键**存在**（不是 omitempty 丢掉），
-            且 undefined_metrics 的 reason 非空；负结论不产生 error
+    oracle: overall_pass=false 与 pass_rate=0 序列化后键**存在**（不可被 omitempty 丢掉）；
+            NaN 指标序列化为 null 且登记进 undefined_metrics（reason 非空）；marshal 不返回 error
     oracle_strength: invariant
     negative_control: 给 overall_pass 加 omitempty → 本条红
     evidence: [junit, 序列化片段]

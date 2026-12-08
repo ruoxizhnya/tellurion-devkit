@@ -55,6 +55,7 @@ tellurion-devkit/
 |---|---|
 | 技能骨架 + 6 份 references | 已落 |
 | `plans/v3/test-plan.yaml`（G0/G1/G3/G5 首轮） | 已落 |
-| 首轮执行（hermetic 腿） | 未开始 |
+| 首轮 3 条缺口探针（V3A-03 / V3A-10 / V3A-14 表达层） | 已跑：HEAD `f586d9f` 上 2 红 1 绿；工作树修复后 3 绿（F→P 成立） |
+| 首轮执行（hermetic 腿，G0/G1/G3/G5 全量） | 未开始 |
 | `temp-db` / `isolated-stack` 腿 | 未开始 |
 | 度量与历史缺陷回放集 | 未开始 |
