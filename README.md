@@ -15,11 +15,14 @@
 
 ```text
 tellurion-devkit/
+├── START-HERE.md                 # 一句话入口：说「按照这个计划执行测试」从这里开始
 ├── AGENTS.md                     # 本仓边界与纪律（agent 先读这个）
 ├── go.mod                        # 只依赖 tellurion-contracts（纯形状包）
 ├── probes/                       # 可执行的缺口探针（ci=diagnostic）
 ├── skills/
-│   └── v3-test-plan-runner/      # V3 测试计划的执行技能
+│   ├── v3-test-orchestrator/     # 顶层编排：按阶段派工、验收、汇总
+│   │   └── SKILL.md
+│   └── v3-test-plan-runner/      # 单阶段执行技能
 │       ├── SKILL.md              # 判据、循环、禁区、失败分类
 │       └── references/           # 按需展开的细则
 │           ├── plan-schema.md
@@ -30,7 +33,10 @@ tellurion-devkit/
 │           └── env-matrix.md
 └── plans/
     └── v3/
-        └── test-plan.yaml        # 机器可读计划（字段定义见 plan-schema.md）
+        ├── test-plan.yaml        # 用例 12 字段 + execution 编排段
+        └── dispatch/             # 「启动指令」：_common.md + 每阶段一份
+            ├── _common.md
+            └── G0.md G1.md G5.md G3.md G4.md
 ```
 
 ## 探针（`probes/`）
@@ -47,7 +53,17 @@ V3_TARGET_REPO=/path/to/tellurion go test ./probes/ -v  # 指定目标仓
 
 ## 怎么用
 
-一次执行 = 一个 session + 一份计划 + 一个隔离环境：
+**一句话启动（推荐）**
+
+```text
+按照这个计划执行测试
+```
+
+新 session 收到这句 → 读 [START-HERE.md](START-HERE.md) → 按 `plans/v3/test-plan.yaml`
+的 `execution.order` 逐阶段派工（每阶段一份 `dispatch/<phase>.md`）→ 自己验收 → 出总报告。
+人不需要在阶段之间做任何协调；只有 preflight 失败或基线阶段红时它才会停下来问。
+
+**手动控制（单阶段）**
 
 ```text
 给 session：加载 skills/v3-test-plan-runner/SKILL.md

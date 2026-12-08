@@ -57,14 +57,22 @@
 
 ## 5. 技能怎么被加载
 
-1. session 读 `skills/<name>/SKILL.md`（一屏可读，含拒绝条件）；
-2. 只在 SKILL.md 明确要求时展开 `references/*.md`，不要一次全读；
-3. 技能的 `§2 输入契约` 缺项时**停并提问**，不得自行假设 DSN、预算或权限。
+**顶层（一条口令跑完）**：用户说「按照这个计划执行测试」→ 读 `START-HERE.md` →
+`skills/v3-test-orchestrator/SKILL.md` → 按 `plans/v3/test-plan.yaml` 的 `execution` 逐阶段
+派 `general-purpose` subagent（prompt = `plans/v3/dispatch/_common.md` + `<phase>.md`）。
+
+**单阶段**：读 `skills/v3-test-plan-runner/SKILL.md`（一屏可读，含拒绝条件），
+只在它明确要求时展开 `references/*.md`。
+
+两条共同点：`§2 输入契约` 缺项时**停并提问**，不得自行假设 DSN、预算或权限。
 
 ## 6. 当前内容
 
 | 资产 | 用途 | 状态 |
 |---|---|---|
-| `skills/v3-test-plan-runner` | 执行 V3 测试计划，出三态结论与证据 | 骨架完成，未实跑 |
-| `plans/v3/test-plan.yaml` | G0/G1/G3/G5 首轮计划 | 草稿 |
+| `START-HERE.md` | 一句话入口（触发词 + 三步 + 五条硬规则） | 已落 |
+| `skills/v3-test-orchestrator` | 阶段编排：派工、验收、总报告 | 已落，未实跑 |
+| `skills/v3-test-plan-runner` | 单阶段执行，出三态结论与证据 | 骨架完成，未实跑 |
+| `plans/v3/test-plan.yaml` | 用例 12 字段 + `execution` 编排段 | 草稿（G0/G1/G3/G4/G5） |
+| `plans/v3/dispatch/` | 「启动指令」：公共契约 + 5 个阶段文件 | 已落 |
 | `probes/` | V3A-03 / V3A-10 / V3A-14（表达层）三条缺口探针 | 已跑，F→P 成立 |

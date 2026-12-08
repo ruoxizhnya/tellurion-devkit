@@ -239,3 +239,47 @@ cases:
     forbidden_changes: [e2e/v3m3/revalidation_e2e_test.go]
     ci: gate
     owner_gate: {required: false, scope: none}
+
+# ---------------- 编排段（供 v3-test-orchestrator 读取） ----------------
+execution:
+  entry_phrase: 按照这个计划执行测试
+  # 「启动指令」模板：编排者把 _common.md 与 <phase>.md 拼接后替换占位符派工
+  dispatch_dir: plans/v3/dispatch
+  dispatch_common: plans/v3/dispatch/_common.md
+  placeholders: [run_id, base_sha, workdir, plan_path, phase, workspace]
+  subagent: general-purpose
+  order: [G0, G1, G5, G3, G4]
+  # 计划里没有用例的阶段：报告记 not_planned，不得临时脑补判据
+  not_planned: [G2, G6, G7, G8, G9, G10, G11]
+  stop_policy:
+    baseline_fail_stops_run: true      # G0 有 fail 或 inconclusive → 整轮停止
+    on_gate_fail: record_and_continue  # 非基线阶段
+    on_diagnostic_fail: record_as_finding
+    on_inconclusive: record_and_continue
+  phases:
+    - id: G0
+      dispatch: G0.md
+      cases: [TP-G0-01, TP-G0-02, TP-G0-04, TP-G0-05, TP-G0-06]
+      budget: {max_cases: 5, max_minutes: 45}
+      gate: stop_on_fail
+    - id: G1
+      dispatch: G1.md
+      cases: [TP-G1-02, TP-G1-04]
+      budget: {max_cases: 2, max_minutes: 20}
+      gate: record_and_continue
+    - id: G5
+      dispatch: G5.md
+      cases: [TP-G5-01, TP-G5-02, TP-G5-03]
+      budget: {max_cases: 3, max_minutes: 25}
+      gate: record_and_continue
+    - id: G3
+      dispatch: G3.md
+      cases: [TP-G3-01, TP-G3-02, TP-G3-05]
+      budget: {max_cases: 3, max_minutes: 25}
+      gate: record_and_continue
+    - id: G4
+      dispatch: G4.md
+      cases: [TP-G4-05]
+      budget: {max_cases: 1, max_minutes: 10}
+      gate: record_and_continue
+
