@@ -8,7 +8,7 @@
 
 meta:
   manifest_id: v3
-  version: 0.3.0
+  version: 0.3.1
   last_verified: 2026-12-09
   entry_phrase: 按照这个计划执行测试
 
@@ -28,7 +28,7 @@ run:
 sources:
   - repo: tellurion
     path: docs/test-plans/v3.yaml
-    sha256: 4a59c9acc421f6625f92efe65f02c8c97b63515ee90bc213145d603d64477dc6
+    sha256: 25b1ada7d096cc23df7bd7dc070fb26c0fd5b66f8630ec6a4db2a1f538e665f0
     phases: [G0, G1, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11]
     note: 系统级计划中枢；2026-12-09 补齐 G2/G6–G11（含两条新探针）后重新绑定
 
