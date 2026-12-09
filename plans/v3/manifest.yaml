@@ -8,14 +8,14 @@
 
 meta:
   manifest_id: v3
-  version: 0.2.0
+  version: 0.3.0
   last_verified: 2026-12-09
   entry_phrase: 按照这个计划执行测试
 
 run:
   subagent: general-purpose
   # 顺序即执行顺序；G0 是基线，红了整轮停止
-  order: [G0, G1, G3, G4, G5]
+  order: [G0, G1, G3, G4, G5, G2, G6, G7, G8, G9, G10, G11]
   placeholders: [run_id, base_sha, workdir, plan_path, workspace]
   dispatch_contract: skills/v3-test-orchestrator/references/dispatch-contract.md
   stop_policy:
@@ -28,26 +28,12 @@ run:
 sources:
   - repo: tellurion
     path: docs/test-plans/v3.yaml
-    sha256: 10bfe72fe9f1717e65996b42c24badb337fbaf31f6999259bbf219ce7ad34c28
-    phases: [G0, G1, G3, G4, G5]
-    note: 系统级计划中枢；2026-12-09 TP-G0-02 口径改 temp-db 后重新绑定（commit 353f338）
+    sha256: 4a59c9acc421f6625f92efe65f02c8c97b63515ee90bc213145d603d64477dc6
+    phases: [G0, G1, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11]
+    note: 系统级计划中枢；2026-12-09 补齐 G2/G6–G11（含两条新探针）后重新绑定
 
 # 计划尚未覆盖的阶段：报告记 not_planned，不得临时脑补判据
-not_planned:
-  - phase: G2
-    reason: 用例未落；需要 temp-db 环境
-  - phase: G6
-    reason: 用例未落
-  - phase: G7
-    reason: 用例未落；需要 temp-db
-  - phase: G8
-    reason: 用例未落；需要 temp-db
-  - phase: G9
-    reason: 用例未落；需要 temp-db（G9-01 可 hermetic）
-  - phase: G10
-    reason: 用例未落；需要 isolated-stack
-  - phase: G11
-    reason: 用例未落
+not_planned: []
 
 # 判据改动的三条机械约束（替代「跨仓托管」提供的隔离）
 constraints:
